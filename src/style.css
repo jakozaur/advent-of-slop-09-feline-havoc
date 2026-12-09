@@ -224,9 +224,7 @@ button:focus-visible {
   display: flex;
   gap: 8px;
 }
-.controls button,
-.auto-cuts,
-#shoo {
+.controls button {
   border: 1px solid #c9cdbd;
   background: #f8f6ec;
   border-radius: 8px;
@@ -238,15 +236,6 @@ button:focus-visible {
   font-weight: 650;
   min-height: 44px;
 }
-.auto-cuts {
-  cursor: pointer;
-  white-space: nowrap;
-}
-.auto-cuts input {
-  margin: 0;
-  accent-color: #214739;
-}
-.auto-cuts:hover,
 .controls button:hover {
   background: #e8e8d9;
 }
@@ -266,18 +255,13 @@ button:focus-visible {
 .controls button[aria-pressed='true'] {
   background: #dce7d4;
 }
-#shoo {
-  position: absolute;
-  z-index: 2;
-  transform: translate(-50%, -100%);
-  background: #fff0c1;
-  color: #743923;
-  border: 2px solid #a34a2c;
-  box-shadow: 0 4px 14px #301c2150;
-  font-size: 16px;
+#view canvas {
+  touch-action: manipulation;
 }
-#shoo[hidden] {
-  display: none;
+.caption,
+.camtag,
+.state {
+  pointer-events: none;
 }
 dialog {
   border: 1px solid #cfccba;
@@ -398,13 +382,9 @@ dialog li + li {
     margin-top: 9px;
   }
   .tools {
-    flex: 1 1 100%;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
   }
   .controls button,
-  .auto-cuts,
   .controls .primary {
     justify-content: center;
     padding: 8px 5px;
@@ -420,7 +400,6 @@ dialog li + li {
 }
 @media (max-width: 400px) {
   .controls button,
-  .auto-cuts,
   .controls .primary {
     padding-inline: 7px;
   }
@@ -569,4 +548,76 @@ dialog li + li {
   background: #27563f;
   padding: 4px 9px;
   border-radius: 12px;
+}
+
+.controls #mic {
+  border-color: #bfaa7a;
+  background: #faedce;
+  text-align: left;
+  padding-block: 6px;
+}
+#mic > i {
+  font-size: 19px;
+}
+.mic-copy {
+  display: grid;
+  gap: 2px;
+}
+.mic-copy small {
+  color: #565b47;
+  font-size: 11px;
+  font-weight: 550;
+}
+#mic[aria-pressed='true'] {
+  background: #dcebd7;
+  border-color: #77987a;
+}
+#mic-meter {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  margin-inline-start: 4px;
+}
+#mic-meter i {
+  width: 3px;
+  height: 4px;
+  background: #999880;
+  opacity: 0.48;
+}
+#mic-meter i:nth-child(2) {
+  height: 6px;
+}
+#mic-meter i:nth-child(3) {
+  height: 8px;
+}
+#mic-meter i:nth-child(4) {
+  height: 10px;
+}
+#mic-meter i:nth-child(5) {
+  height: 12px;
+}
+#mic-meter i:nth-child(6) {
+  height: 15px;
+}
+#mic-meter i:nth-child(7) {
+  height: 18px;
+}
+#mic-meter i.lit {
+  background: #2f704a;
+  opacity: 1;
+}
+#monitor.voice-active::after {
+  box-shadow:
+    inset 0 0 0 3px #a6d9a3,
+    inset 0 0 42px #579f7140;
+}
+@media (max-width: 550px) {
+  .controls {
+    justify-content: flex-start;
+  }
+  .controls .tools {
+    flex: 1;
+    justify-content: space-between;
+  }
 }

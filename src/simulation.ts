@@ -4,6 +4,8 @@ import { room } from './room';
 import { Shards } from './shards';
 
 export const shots = ['Living room', 'Rug level', 'Ornament watch'];
+const startingTreats = 3;
+export const voiceSpeed = 0.35;
 const placements = [
   [-1.17, 1.08],
   [-0.42, 1.13],
@@ -32,7 +34,16 @@ const colors = [
   '#c74139',
   '#dca655',
 ];
-const phaseSeconds = { stalk: 2.6, crouch: 1.55, jump: 0.62, land: 0.44, retreat: 1.15, snack: 5 };
+const phaseSeconds = {
+  stalk: 2.6,
+  crouch: 1.55,
+  jump: 0.62,
+  land: 0.44,
+  retreat: 1.15,
+  dodge: 1.75,
+  flee: 3.2,
+  snack: 5,
+};
 type Phase = keyof typeof phaseSeconds;
 export class Simulation {
   readonly renderer: T.WebGLRenderer;
@@ -67,10 +78,11 @@ export class Simulation {
   private age = 0;
   private shotTimer = 0;
   shot = 0;
-  private autoCuts = true;
+  private raycaster = new T.Raycaster();
+  private firstTap = new T.Vector2();
   running = false;
   left = 60;
-  treats = 4;
+  treats = startingTreats;
   intact = 12;
   event = '';
   constructor(private view: HTMLElement) {
@@ -135,11 +147,7 @@ export class Simulation {
     this.camera.fov = [33.8, 37, 37][this.shot]! + narrow * 6;
     this.camera.updateProjectionMatrix();
   }
-  setAutoCuts(enabled: boolean) {
-    this.autoCuts = enabled;
-    this.shotTimer = 0;
-  }
-  cycleCamera() {
+  private cycleCamera() {
     this.shot = (this.shot + 1) % shots.length;
     this.shotTimer = 0;
     this.frameCamera();
@@ -147,7 +155,7 @@ export class Simulation {
   start() {
     this.running = true;
     this.left = 60;
-    this.treats = 4;
+    this.treats = startingTreats;
     this.intact = 12;
     this.snack.visible = false;
     this.event = '';
@@ -188,11 +196,52 @@ export class Simulation {
     this.to.set(x + Math.random() * 0.8, 0.06, 1.55 + Math.random() * 0.52);
     this.enter('retreat');
   }
-  shoo() {
-    if (!this.warning) return false;
-    this.event = 'Shoo! The ornament is safe.';
-    this.away();
-    return true;
+  get dodging() {
+    return this.running && this.phase === 'dodge';
+  }
+  tapCat(clientX: number, clientY: number) {
+    if (!this.running || this.left <= 0) return;
+    if (this.phase !== 'stalk' && this.phase !== 'crouch' && !this.dodging) return;
+    // The second tap only counts after the cat has reached a different spot.
+    if (this.dodging && this.progress < 0.6) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const pointer = new T.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      1 - ((clientY - rect.top) / rect.height) * 2,
+    );
+    if (this.dodging && pointer.distanceToSquared(this.firstTap) < 0.045 ** 2) return;
+    this.raycaster.setFromCamera(pointer, this.camera);
+    if (!this.raycaster.intersectObject(this.kitty.root, true).length) return;
+    const fleeing = this.dodging;
+    if (!fleeing) this.firstTap.copy(pointer);
+    const spots = [
+      vec(-1.45, 0.06, 1.53),
+      vec(-0.65, 0.06, 2.45),
+      vec(0.75, 0.06, 2.22),
+      vec(2.15, 0.06, 2.1),
+    ];
+    const projectedSpots = spots.map((spot) => {
+      const screen = spot
+        .clone()
+        .add(vec(0, 1, 0))
+        .project(this.camera);
+      return {
+        spot,
+        visible: Math.abs(screen.x) < 0.83 && Math.abs(screen.y) < 0.8,
+        lateralGap: Math.abs(screen.x - pointer.x) * this.camera.aspect,
+      };
+    });
+    const visible = projectedSpots.filter((candidate) => candidate.visible);
+    const pool = visible.length ? visible : projectedSpots;
+    const separated = pool.filter((candidate) => candidate.lateralGap > 0.38);
+    const destination = separated.length
+      ? separated[T.MathUtils.randInt(0, separated.length - 1)]!
+      : pool.reduce((a, b) => (a.lateralGap > b.lateralGap ? a : b));
+    this.to.copy(destination.spot);
+    this.enter(fleeing ? 'flee' : 'dodge');
+    this.event = fleeing
+      ? 'Shoo! The cat is staying away for a moment.'
+      : 'The cat dodged. Tap him in his new spot!';
   }
   treat() {
     if (!this.running || this.left <= 0 || this.treats <= 0 || this.phase === 'snack') return false;
@@ -210,13 +259,6 @@ export class Simulation {
   }
   get warning() {
     return this.phase === 'crouch' && this.running && this.left > 0;
-  }
-  marker() {
-    const p = this.kitty.root.position
-      .clone()
-      .add(vec(0, 2.16, 0))
-      .project(this.camera);
-    return { x: (1 + p.x) * 50, y: (1 - p.y) * 50 };
   }
   private face(point: T.Vector3, dt: number) {
     const p = this.kitty.root.position,
@@ -281,7 +323,7 @@ export class Simulation {
     k.paws.forEach((p) => (p.rotation.x = 0));
     if (this.running && this.left > 0) {
       this.left = Math.max(0, this.left - dt);
-      const step = slow && !this.eating ? dt * 0.35 : dt;
+      const step = slow && !this.eating ? dt * voiceSpeed : dt;
       this.progress += step;
       const t = Math.min(1, this.progress / phaseSeconds[this.phase]);
       const ease = t * t * (3 - 2 * t),
@@ -297,6 +339,19 @@ export class Simulation {
         if (t === 1) {
           if (this.phase === 'stalk') this.enter('crouch');
           else this.beginStalk();
+        }
+      } else if (this.phase === 'dodge' || this.phase === 'flee') {
+        const travel = Math.min(1, this.progress / (this.dodging ? 0.6 : 0.85));
+        if (travel < 1) this.face(this.to, step);
+        k.root.position.lerpVectors(this.from, this.to, travel * travel * (3 - 2 * travel));
+        k.body.position.y = Math.abs(Math.sin(travel * Math.PI * 3)) * 0.14;
+        k.paws.forEach((paw, i) => (paw.rotation.x = Math.sin(travel * Math.PI * 6 + i * Math.PI) * 0.5));
+        if (travel === 1) this.face(home, step);
+        if (t === 1) {
+          if (this.dodging) {
+            this.launch.copy(k.root.position);
+            this.enter('jump');
+          } else this.beginStalk();
         }
       } else if (this.phase === 'crouch') {
         this.face(home, step);
@@ -336,7 +391,7 @@ export class Simulation {
       }
       this.shotTimer += dt;
       if (
-        this.autoCuts &&
+        !this.dodging &&
         this.shotTimer > 8 &&
         this.phase !== 'jump' &&
         this.phase !== 'crouch' &&

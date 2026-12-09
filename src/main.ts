@@ -1,5 +1,5 @@
 import './style.css';
-import { Simulation, shots } from './simulation';
+import { Simulation, shots, voiceSpeed } from './simulation';
 
 const icons: Record<string, string> = {
   ornament: '<circle cx="12" cy="14" r="7"/><path d="M9 7V4h6v3m-4-3c-1-4 4-4 3-1M7 14c2-3 5 3 10 0"/>',
@@ -7,7 +7,6 @@ const icons: Record<string, string> = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 6v6l4 2"/>',
   play: '<path fill="currentColor" stroke="none" d="M6 3.8c0-.7.8-1.1 1.4-.7l13 8.2a.9.9 0 0 1 0 1.5l-13 8.1c-.6.4-1.4 0-1.4-.7Z"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',
-  camera: '<rect x="2" y="6" width="13.5" height="12" rx="2.5"/><path d="m15.5 10 6-3v10l-6-3"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 8.5c.6-3.1 6-2.8 5.6.7-.2 1.8-2.9 2.2-2.9 4.3m0 3v.1"/>',
   replay: '<path d="M3 10a9 9 0 1 1 .8 7M3 4v6h6"/>',
 };
@@ -27,8 +26,9 @@ function el<E extends HTMLElement>(id: string) {
 const view = el('view'),
   action = el<HTMLButtonElement>('action'),
   mic = el<HTMLButtonElement>('mic'),
-  autoCuts = el<HTMLInputElement>('auto-cuts'),
-  shoo = el<HTMLButtonElement>('shoo'),
+  micStatus = el('mic-status'),
+  micBars = Array.from(el('mic-meter').children),
+  monitor = el('monitor'),
   catchButton = el<HTMLButtonElement>('catch'),
   overlay = el('round-overlay'),
   play = el<HTMLButtonElement>('play'),
@@ -46,12 +46,11 @@ function setText(node: Element, text: string) {
 let game: Simulation | undefined;
 try {
   game = new Simulation(view);
-  game.setAutoCuts(autoCuts.checked);
 } catch (error) {
   console.error(error);
   view.innerHTML =
     '<p class="fallback">The 3D room needs WebGL 2. Enable hardware acceleration or try a WebGL-capable browser.</p>';
-  action.disabled = mic.disabled = autoCuts.disabled = el<HTMLButtonElement>('camera').disabled = true;
+  action.disabled = mic.disabled = true;
   overlay.hidden = true;
   setText(state, '3D unavailable');
 }
@@ -79,7 +78,9 @@ function releaseMic() {
   samples = undefined;
   voiceUntil = 0;
   mic.setAttribute('aria-pressed', 'false');
-  setText(mic.querySelector('span')!, 'Enable mic');
+  setText(micStatus, 'Enable microphone');
+  showLevel(0);
+  monitor.classList.remove('voice-active');
   mic.disabled = !game;
 }
 async function toggleMic() {
@@ -88,11 +89,13 @@ async function toggleMic() {
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia) {
+    setText(micStatus, 'Microphone unavailable');
     announce('Microphone unavailable. You can still shoo and toss treats.', 5);
     return;
   }
   const id = ++requestId;
   mic.disabled = true;
+  setText(micStatus, 'Requesting access…');
   try {
     const audio = new AudioContext();
     ctx = audio;
@@ -111,16 +114,23 @@ async function toggleMic() {
     samples = new Uint8Array(analyser.fftSize);
     input.getAudioTracks()[0]?.addEventListener('ended', releaseMic, { once: true });
     mic.setAttribute('aria-pressed', 'true');
-    setText(mic.querySelector('span')!, 'Mic on');
+    setText(micStatus, 'Listening · speak to slow');
     announce('Mic on. Speak to slow the cat.', 3);
   } catch {
     if (id === requestId) {
       releaseMic();
+      setText(micStatus, 'Mic unavailable · retry');
       announce('Mic unavailable. You can still shoo and toss treats.', 5);
     }
   } finally {
     if (id === requestId) mic.disabled = false;
   }
+}
+let litBars = 0;
+function showLevel(count: number) {
+  if (count === litBars) return;
+  litBars = count;
+  micBars.forEach((bar, i) => bar.classList.toggle('lit', i < count));
 }
 function voice(now: number) {
   if (!analyser || !samples) return false;
@@ -130,7 +140,10 @@ function voice(now: number) {
     const v = (sample - 128) / 128;
     energy += v * v;
   }
-  if (Math.sqrt(energy / samples.length) > 0.036) voiceUntil = now + 190;
+  const rms = Math.sqrt(energy / samples.length);
+  const threshold = 0.036;
+  showLevel(Math.min(micBars.length, Math.round(3 * Math.sqrt(rms / threshold))));
+  if (rms > threshold) voiceUntil = now + 190;
   return now < voiceUntil;
 }
 function cameraHud() {
@@ -138,21 +151,13 @@ function cameraHud() {
   setText(el('cam-id'), 'CAM 0' + (game.shot + 1));
   setText(el('cam-name'), shots[game.shot]!);
 }
-function changeShot() {
-  if (game) {
-    game.cycleCamera();
-    cameraHud();
-    announce(shots[game.shot] + ' camera', 1.5);
-  }
-}
 function startWatch() {
   if (!game || guide.open || game.running) return;
   game.start();
   finished = false;
   overlay.hidden = true;
   action.disabled = false;
-  action.focus({ preventScroll: true });
-  announce('Shoo a crouching cat (S). Catch a falling ornament (F).', 4.2);
+  announce('Tap the cat, then tap him again after he dodges.', 4.2);
 }
 function showResult(saved: number) {
   const won = saved >= 7;
@@ -175,14 +180,18 @@ function showResult(saved: number) {
 }
 play.addEventListener('click', startWatch);
 replay.addEventListener('click', startWatch);
-action.addEventListener('click', () => game?.treat());
+action.addEventListener('click', (e) => {
+  if (e.detail > 0) game?.treat();
+});
 // Keep a moving catch target under the pointer until the tap completes.
 catchButton.addEventListener('pointerdown', (e) => catchButton.setPointerCapture(e.pointerId));
-catchButton.addEventListener('click', () => game?.catchOrnament());
+catchButton.addEventListener('click', (e) => {
+  if (e.detail > 0) game?.catchOrnament();
+});
 mic.addEventListener('click', toggleMic);
-el('camera').addEventListener('click', changeShot);
-autoCuts.addEventListener('change', () => game?.setAutoCuts(autoCuts.checked));
-shoo.addEventListener('click', () => game?.shoo());
+view.addEventListener('pointerdown', (event) => {
+  if (event.isPrimary && event.button === 0) game?.tapCat(event.clientX, event.clientY);
+});
 el('help').addEventListener('click', () => guide.showModal());
 el('close').addEventListener('click', () => guide.close());
 guide.addEventListener('click', (e) => {
@@ -191,29 +200,6 @@ guide.addEventListener('click', (e) => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
       guide.close();
   }
-});
-document.addEventListener('keydown', (e) => {
-  if (
-    guide.open ||
-    e.repeat ||
-    e.altKey ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.composedPath().some((n) => n instanceof HTMLElement && n.tagName === 'ADVENT-BADGE')
-  )
-    return;
-  if (
-    e.code === 'Space' &&
-    game?.running &&
-    !(e.target instanceof HTMLInputElement) &&
-    !(e.target instanceof HTMLButtonElement && e.target !== action)
-  ) {
-    e.preventDefault();
-    game.treat();
-  }
-  if (e.code === 'KeyC') changeShot();
-  if (e.code === 'KeyS') game?.shoo();
-  if (e.code === 'KeyF') game?.catchOrnament();
 });
 window.addEventListener('pagehide', releaseMic);
 let last = performance.now();
@@ -232,6 +218,18 @@ function frame(now: number) {
     releaseMic();
     action.disabled = true;
     showResult(game.intact);
+  }
+  if (stream) {
+    const slowing = slow && game.running && game.left > 0 && !game.eating;
+    monitor.classList.toggle('voice-active', slowing);
+    setText(
+      micStatus,
+      slowing
+        ? `Cat at ${Math.round(voiceSpeed * 100)}% speed`
+        : slow
+          ? 'Hearing you'
+          : 'Listening · speak to slow',
+    );
   }
   if (game.event) {
     announce(game.event, 2);
@@ -257,25 +255,21 @@ function frame(now: number) {
     catchButton.style.left = Math.max(9, Math.min(91, target.x)) + '%';
     catchButton.style.top = Math.max(18, Math.min(96, target.y)) + '%';
   }
-  shoo.hidden = !game.warning;
-  if (game.warning) {
-    const p = game.marker();
-    shoo.style.left = Math.max(9, Math.min(91, p.x)) + '%';
-    shoo.style.top = Math.max(23, Math.min(94, p.y)) + '%';
-  }
   setText(
     state,
     finished
       ? 'Watch complete'
       : !game.running
         ? 'Standby'
-        : game.eating
-          ? 'Snack break'
-          : slow
-            ? 'Voice slow'
-            : game.warning
-              ? 'Ready to pounce'
-              : 'On watch',
+        : game.dodging
+          ? 'Tap the cat again'
+          : game.eating
+            ? 'Snack break'
+            : slow
+              ? 'Voice slow'
+              : game.warning
+                ? 'Ready to pounce'
+                : 'On watch',
   );
   if (game.running) action.disabled = game.left <= 0 || game.eating || game.treats === 0;
   setText(caption, noticeLeft > 0 && !finished ? notice : '');

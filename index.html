@@ -38,7 +38,7 @@
             ><strong id="ornaments">12<small> / 12</small></strong>
           </div>
           <div>
-            <span class="label"><i data-icon="fish"></i> Treats</span><strong id="treats">04</strong>
+            <span class="label"><i data-icon="fish"></i> Treats</span><strong id="treats">03</strong>
           </div>
           <div>
             <span class="label"><i data-icon="clock"></i> Time left</span><strong id="timer">01:00</strong>
@@ -51,10 +51,9 @@
           <span></span><b id="cam-id">CAM 01</b><em></em><span id="cam-name">Living room</span>
         </div>
         <div class="state" id="state">Standby</div>
-        <button id="shoo" hidden>Shoo!</button>
-        <button id="catch" aria-label="Catch falling ornament (F)" hidden><span>Catch!</span></button>
+        <button id="catch" aria-label="Catch falling ornament" hidden><span>Catch!</span></button>
         <div id="round-overlay">
-          <button id="play"><i data-icon="play"></i><span>Start watch</span></button>
+          <button id="play"><i data-icon="play"></i><span>Start game</span></button>
           <section id="result" aria-labelledby="outcome" hidden>
             <p class="eyebrow">Watch complete</p>
             <h2 id="outcome"></h2>
@@ -71,13 +70,18 @@
           <i data-icon="fish"></i><span>Toss treat</span>
         </button>
         <div class="tools">
-          <button id="mic" aria-pressed="false" title="Use your voice to slow the cat">
-            <i data-icon="mic"></i><span>Enable mic</span>
+          <button
+            id="mic"
+            aria-pressed="false"
+            aria-label="Voice slowdown microphone"
+            aria-describedby="mic-status"
+          >
+            <i data-icon="mic"></i>
+            <span class="mic-copy"
+              ><strong>Slow with voice</strong><small id="mic-status">Enable microphone</small></span
+            >
+            <span id="mic-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           </button>
-          <button id="camera" title="Change camera (C)">
-            <i data-icon="camera"></i><span>Camera</span>
-          </button>
-          <label class="auto-cuts"><input id="auto-cuts" type="checkbox" checked />Auto cuts</label>
           <button id="help"><i data-icon="help"></i><span>How to play</span></button>
         </div>
       </nav>
@@ -93,23 +97,17 @@
         </p>
         <ul>
           <li>
-            <b>Shoo the cat.</b> Tap the “Shoo!” marker when the tabby crouches for a swat, or press S.
+            <b>Shoo the cat.</b> Click or tap the tabby as he stalks or crouches. Follow his dodge and tap
+            him again in the new spot to chase him away for a few seconds.
           </li>
           <li>
-            <b>Catch falling ornaments.</b> Tap the falling ornament’s Catch! target or press F before it
-            hits the floor. Every third swat can loosen a second ornament. Broken glass stays on the rug.
+            <b>Catch falling ornaments.</b> Tap the falling ornament’s Catch! target before it hits the
+            floor. Every third swat can loosen a second ornament. Broken glass stays on the rug.
           </li>
+          <li><b>Toss a treat.</b> Tap Toss treat. A snack buys you five seconds. You have three.</li>
           <li>
-            <b>Toss a treat.</b> Press the treat button or Space. A snack buys you five seconds. You have
-            four.
-          </li>
-          <li>
-            <b>Use your voice.</b> Enable the mic and speak to slow the cat while the clock keeps ticking.
-            Audio stays on your device.
-          </li>
-          <li>
-            <b>Change the shot.</b> Automatic cuts start on. Uncheck Auto cuts to hold the current view.
-            Press Camera or C to switch shots at any time.
+            <b>Use your voice.</b> Select Slow with voice and speak. The meter shows your volume. Your voice
+            slows the cat to 35% speed while the clock keeps ticking. Audio stays on your device.
           </li>
         </ul>
         <p class="muted">Opening these instructions pauses your watch.</p>

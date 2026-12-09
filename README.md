@@ -4,11 +4,11 @@ A one-minute Christmas tree defense game for Day 9 of Advent of AI Slop. Watch a
 
 [Play on GitHub Pages](https://jakozaur.github.io/advent-of-slop-09-feline-havoc/)
 
-- Tap **Shoo!** or press **S** during the crouch to interrupt a pounce.
-- Tap **Catch!** or press **F** to rehang a falling ornament. Every third swat can dislodge a second one. Missed ornaments shatter into bouncing pieces that stay on the floor until replay.
-- Toss one of four treats with the button or **Space** for five seconds of peace.
-- Enable the microphone and speak to slow the cat. Volume is measured locally using the Web Audio API.
-- Automatic camera cuts start enabled. Uncheck **Auto cuts** to hold the current view, or check it to resume. **Camera** or **C** switches to the next shot in either mode.
+- Click or tap the cat while he stalks or crouches, then tap him in his new spot after he dodges. Two hits chase him away for a few seconds.
+- Tap **Catch!** to rehang a falling ornament. Every third swat can dislodge a second one. Missed ornaments shatter into bouncing pieces that stay on the floor until replay.
+- Toss one of three treats with **Toss treat** for five seconds of peace.
+- Choose **Slow with voice** to enable the microphone. The live meter shows your volume, and the control shows when the cat is moving at 35% speed. Volume is measured locally using the Web Audio API.
+- The game cuts automatically between three views of the room.
 
 ## Development
 
