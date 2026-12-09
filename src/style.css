@@ -440,3 +440,133 @@ dialog li + li {
     margin-bottom: 17px;
   }
 }
+
+#round-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 35%, #14251b25);
+}
+#round-overlay:has(#result:not([hidden])) {
+  background: #102a2277;
+}
+#round-overlay[hidden],
+#play[hidden],
+#result[hidden],
+#catch[hidden] {
+  display: none;
+}
+#play,
+#replay {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border: 1px solid #e8dfb9;
+  border-radius: 100px;
+  color: #234737;
+  background: #fff7db;
+  padding: 8px 22px 8px 9px;
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 4px 24px #17231860;
+}
+#play i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  background: #24553e;
+  color: #fff3d4;
+}
+#play svg {
+  width: 22px;
+  height: 22px;
+}
+#play:hover,
+#replay:hover {
+  background: #ffe8ad;
+}
+#result {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: min(350px, 90%);
+  background: #fbf4df;
+  border: 1px solid #e3c88b;
+  border-radius: 16px;
+  padding: 19px 22px;
+  text-align: center;
+  color: #204535;
+  box-shadow: 0 8px 36px #17231855;
+}
+#result .eyebrow {
+  justify-content: center;
+  text-transform: uppercase;
+}
+#result h2 {
+  font-size: clamp(29px, 4vw, 39px);
+  margin: 4px 0 8px;
+}
+#result[data-outcome='loss'] h2 {
+  color: #94412f;
+}
+#score {
+  font-weight: 700;
+}
+#score-marks {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 9px 0 5px;
+}
+#score-marks i {
+  color: #286344;
+}
+#score-marks i.broken {
+  color: #a39984;
+  opacity: 0.6;
+}
+#damage {
+  font-size: 13px;
+  color: #665c49;
+}
+#replay {
+  padding: 9px 22px;
+  margin-top: 13px;
+  font-size: 15px;
+  border-color: #244934;
+  background: #244934;
+  color: #fff7db;
+  box-shadow: none;
+}
+#replay:hover {
+  background: #366048;
+}
+#catch {
+  position: absolute;
+  z-index: 2;
+  width: 59px;
+  height: 59px;
+  transform: translate(-50%, -50%);
+  border: 2px dashed #fff3bd;
+  border-radius: 50%;
+  background: #203d3010;
+  box-shadow: 0 0 0 1px #094b3377;
+  color: #fff9db;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+#catch span {
+  position: absolute;
+  bottom: 94%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #27563f;
+  padding: 4px 9px;
+  border-radius: 12px;
+}

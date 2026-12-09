@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { cat, group, mesh, oval, treeX, vec } from './models';
 import { room } from './room';
+import { Shards } from './shards';
 
 export const shots = ['Living room', 'Rug level', 'Ornament watch'];
 const placements = [
@@ -38,7 +39,10 @@ export class Simulation {
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
   private kitty = cat(this.scene);
-  private fire = room(this.scene);
+  private animateFire = room(this.scene);
+  private shards = new Shards(this.scene, placements.length);
+  private swats = 0;
+  private branchShake = 0;
   private balls = placements.map(([angle, y], i) => {
     const g = group(this.scene);
     const r = 1.79 - (y - 0.75) * 0.316;
@@ -49,7 +53,7 @@ export class Simulation {
     ring.rotation.x = Math.PI / 2;
     mesh(g, new T.CylinderGeometry(0.047, 0.054, 0.072, 9), '#d9b670', 0, size * 1.08 + 0.012, 0);
     mesh(g, new T.CylinderGeometry(0.008, 0.008, 0.18, 4), '#aa986b', 0, size * 1.08 + 0.12, 0);
-    return { g, home: g.position.clone(), intact: true, fall: 0, dx: 0 };
+    return { g, home: g.position.clone(), hanging: true, fall: 0, duration: 1, dx: 0, color: colors[i]! };
   });
   private snack = group(this.scene);
   private snackFrom = vec(0, 0, 0);
@@ -148,8 +152,11 @@ export class Simulation {
     this.snack.visible = false;
     this.event = '';
     this.shotTimer = 0;
+    this.shards.reset();
+    this.swats = 0;
+    this.branchShake = 0;
     for (const b of this.balls) {
-      b.intact = true;
+      b.hanging = true;
       b.fall = 0;
       b.g.visible = true;
       b.g.position.copy(b.home);
@@ -166,7 +173,7 @@ export class Simulation {
     this.from.copy(this.kitty.root.position);
   }
   private beginStalk() {
-    const options = this.balls.map((b, i) => (b.intact ? i : -1)).filter((i) => i >= 0);
+    const options = this.balls.map((b, i) => (b.hanging ? i : -1)).filter((i) => i >= 0);
     if (!options.length) return;
     const different = options.filter((i) => i !== this.target);
     const candidates = different.length ? different : options;
@@ -182,13 +189,13 @@ export class Simulation {
     this.enter('retreat');
   }
   shoo() {
-    if (!this.running || this.phase !== 'crouch') return false;
+    if (!this.warning) return false;
     this.event = 'Shoo! The ornament is safe.';
     this.away();
     return true;
   }
   treat() {
-    if (!this.running || this.treats <= 0 || this.phase === 'snack') return false;
+    if (!this.running || this.left <= 0 || this.treats <= 0 || this.phase === 'snack') return false;
     this.treats--;
     this.enter('snack');
     this.snackEnd.set(-1.39 + Math.random() * 0.64, 0.12, 2.2);
@@ -202,7 +209,7 @@ export class Simulation {
     return this.phase === 'snack' && this.running;
   }
   get warning() {
-    return this.phase === 'crouch' && this.running;
+    return this.phase === 'crouch' && this.running && this.left > 0;
   }
   marker() {
     const p = this.kitty.root.position
@@ -217,14 +224,52 @@ export class Simulation {
     const delta = yaw - this.kitty.root.rotation.y;
     this.kitty.root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 9);
   }
-  private breakBall() {
-    const b = this.balls[this.target]!;
-    if (!b.intact) return;
-    b.intact = false;
-    b.fall = 0.001;
-    b.dx = (Math.random() - 0.5) * 1.6;
-    this.intact--;
-    this.event = 'Crash! One ornament lost.';
+  private dislodge(index: number, delay: number) {
+    const ball = this.balls[index]!;
+    ball.hanging = false;
+    ball.fall = -delay;
+    ball.duration = 1.18 + ball.home.y * 0.11;
+    ball.dx = (ball.home.x > treeX ? 1 : -1) * (0.32 + Math.random() * 0.6);
+  }
+  private swat() {
+    this.dislodge(this.target, 0);
+    this.branchShake = 1;
+    this.swats++;
+    if (this.swats % 3 === 0) {
+      const home = this.balls[this.target]!.home;
+      const neighbor = this.balls
+        .filter((b) => b.hanging)
+        .sort((a, b) => a.home.distanceToSquared(home) - b.home.distanceToSquared(home))[0];
+      if (neighbor) {
+        this.dislodge(this.balls.indexOf(neighbor), 0.48);
+        this.event = 'Double swat! Two ornaments are coming down.';
+        return;
+      }
+    }
+    this.event = 'Loose ornament! Catch it before it hits the floor.';
+  }
+  private get nextCatch() {
+    let next;
+    for (const ball of this.balls) {
+      if (ball.hanging || !ball.g.visible || ball.fall < 0) continue;
+      if (!next || ball.duration - ball.fall < next.duration - next.fall) next = ball;
+    }
+    return next;
+  }
+  catchMarker() {
+    const ball = this.nextCatch;
+    if (!this.running || !ball) return;
+    const pos = ball.g.position.clone().project(this.camera);
+    return { x: (1 + pos.x) * 50, y: (1 - pos.y) * 50 };
+  }
+  catchOrnament() {
+    const ball = this.nextCatch;
+    if (!this.running || !ball) return;
+    ball.hanging = true;
+    ball.fall = 0;
+    ball.g.position.copy(ball.home);
+    ball.g.rotation.set(0, 0, 0);
+    this.event = 'Caught! Back on the tree.';
   }
   private step(dt: number, slow: boolean) {
     this.age += dt;
@@ -232,9 +277,9 @@ export class Simulation {
     k.tail.rotation.z = Math.sin(this.age * 2.7) * 0.18;
     k.tail.rotation.y = Math.sin(this.age * 2.1) * 0.19;
     k.head.rotation.z = Math.sin(this.age * 1.8) * 0.047;
-    this.fire.intensity = 10 + Math.sin(this.age * 8) * 1.2 + Math.cos(this.age * 13) * 0.7;
+    this.animateFire(this.age);
     k.paws.forEach((p) => (p.rotation.x = 0));
-    if (this.running) {
+    if (this.running && this.left > 0) {
       this.left = Math.max(0, this.left - dt);
       const step = slow && !this.eating ? dt * 0.35 : dt;
       this.progress += step;
@@ -266,7 +311,7 @@ export class Simulation {
         k.body.rotation.x = -0.34 * Math.sin((t * Math.PI) / 2);
         k.paws[0]!.rotation.x = -2.3 * t;
         if (t === 1) {
-          this.breakBall();
+          this.swat();
           this.enter('land');
         }
       } else if (this.phase === 'land') {
@@ -290,27 +335,51 @@ export class Simulation {
         }
       }
       this.shotTimer += dt;
-      if (this.autoCuts && this.shotTimer > 8 && this.phase !== 'jump' && this.phase !== 'crouch') {
+      if (
+        this.autoCuts &&
+        this.shotTimer > 8 &&
+        this.phase !== 'jump' &&
+        this.phase !== 'crouch' &&
+        !this.nextCatch
+      ) {
         this.cycleCamera();
-      }
-      if (this.left <= 0 || !this.intact) {
-        this.running = false;
-        this.snack.visible = false;
       }
     } else {
       k.head.rotation.y = Math.sin(this.age * 0.67) * 0.14;
       k.body.position.y = 0.012 * Math.sin(this.age * 2);
     }
+    this.branchShake *= Math.exp(-dt * 2.8);
     for (const b of this.balls) {
-      if (b.intact) {
-        b.g.rotation.z = Math.sin(this.age * 1.8 + b.home.y) * 0.025;
+      if (!b.g.visible) continue;
+      if (b.hanging) {
+        const swing = this.branchShake * Math.sin(this.age * 19 + b.home.x);
+        b.g.position.x = b.home.x + swing * 0.12;
+        b.g.rotation.z = Math.sin(this.age * 1.8 + b.home.y) * 0.025 + swing * 0.36;
         continue;
       }
-      if (!b.g.visible) continue;
       b.fall += dt;
-      b.g.position.copy(b.home).add(vec(b.dx * b.fall, -4.9 * b.fall * b.fall, 1.4 * b.fall));
-      b.g.rotation.z = b.fall * 6;
-      if (b.g.position.y < 0.13) b.g.visible = false;
+      const t = Math.max(0, Math.min(1, b.fall / b.duration));
+      b.g.position.set(
+        b.home.x + b.dx * t,
+        b.home.y * (1 - t) + 0.14 * t + 4 * t * (1 - t) * 0.78,
+        b.home.z + 1.5 * t,
+      );
+      b.g.rotation.set(2.2 * t, 0, 5.7 * t);
+      if (t === 1) {
+        b.g.visible = false;
+        this.shards.burst(b.g.position, b.color);
+        this.intact--;
+        this.event = 'Shattered! One ornament lost.';
+      }
+    }
+    this.shards.update(dt);
+    if (
+      this.running &&
+      (this.left <= 0 || !this.intact) &&
+      !this.balls.some((b) => !b.hanging && b.g.visible)
+    ) {
+      this.running = false;
+      this.snack.visible = false;
     }
   }
   update(elapsed: number, slow: boolean) {

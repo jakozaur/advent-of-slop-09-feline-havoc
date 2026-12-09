@@ -29,6 +29,11 @@ const view = el('view'),
   mic = el<HTMLButtonElement>('mic'),
   autoCuts = el<HTMLInputElement>('auto-cuts'),
   shoo = el<HTMLButtonElement>('shoo'),
+  catchButton = el<HTMLButtonElement>('catch'),
+  overlay = el('round-overlay'),
+  play = el<HTMLButtonElement>('play'),
+  result = el('result'),
+  replay = el<HTMLButtonElement>('replay'),
   guide = el<HTMLDialogElement>('guide');
 const caption = el('caption'),
   state = el('state'),
@@ -47,6 +52,7 @@ try {
   view.innerHTML =
     '<p class="fallback">The 3D room needs WebGL 2. Enable hardware acceleration or try a WebGL-capable browser.</p>';
   action.disabled = mic.disabled = autoCuts.disabled = el<HTMLButtonElement>('camera').disabled = true;
+  overlay.hidden = true;
   setText(state, '3D unavailable');
 }
 let finished = false,
@@ -56,14 +62,6 @@ function announce(text: string, seconds = 2) {
   notice = text;
   noticeLeft = seconds;
   setText(caption, text);
-}
-function setAction(symbol: string, text: string) {
-  const i = action.querySelector('i')!;
-  if (i.dataset.icon !== symbol) {
-    i.dataset.icon = symbol;
-    i.innerHTML = icon(symbol);
-  }
-  setText(action.querySelector('span')!, text);
 }
 let stream: MediaStream | undefined,
   ctx: AudioContext | undefined,
@@ -147,18 +145,40 @@ function changeShot() {
     announce(shots[game.shot] + ' camera', 1.5);
   }
 }
-function startOrTreat() {
-  if (!game || guide.open) return;
-  if (game.running) {
-    game.treat();
-    return;
-  }
+function startWatch() {
+  if (!game || guide.open || game.running) return;
   game.start();
   finished = false;
-  announce('Watch for the crouch. Tap “Shoo!” or press S.', 4.2);
-  setAction('fish', 'Toss treat');
+  overlay.hidden = true;
+  action.disabled = false;
+  action.focus({ preventScroll: true });
+  announce('Shoo a crouching cat (S). Catch a falling ornament (F).', 4.2);
 }
-action.addEventListener('click', startOrTreat);
+function showResult(saved: number) {
+  const won = saved >= 7;
+  play.hidden = true;
+  result.hidden = false;
+  result.dataset.outcome = won ? 'win' : 'loss';
+  setText(el('outcome'), won ? 'You saved the tree!' : 'The cat wins!');
+  setText(el('score'), saved + ' / 12 ornaments saved');
+  setText(el('damage'), 12 - saved + ' shattered · 7 needed to win');
+  const marks = Array.from({ length: 12 }, (_, i) => {
+    const mark = document.createElement('i');
+    mark.innerHTML = icon('ornament');
+    if (i >= saved) mark.className = 'broken';
+    return mark;
+  });
+  el('score-marks').replaceChildren(...marks);
+  overlay.hidden = false;
+  replay.setAttribute('aria-describedby', 'outcome score damage');
+  replay.focus({ preventScroll: true });
+}
+play.addEventListener('click', startWatch);
+replay.addEventListener('click', startWatch);
+action.addEventListener('click', () => game?.treat());
+// Keep a moving catch target under the pointer until the tap completes.
+catchButton.addEventListener('pointerdown', (e) => catchButton.setPointerCapture(e.pointerId));
+catchButton.addEventListener('click', () => game?.catchOrnament());
 mic.addEventListener('click', toggleMic);
 el('camera').addEventListener('click', changeShot);
 autoCuts.addEventListener('change', () => game?.setAutoCuts(autoCuts.checked));
@@ -193,6 +213,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyC') changeShot();
   if (e.code === 'KeyS') game?.shoo();
+  if (e.code === 'KeyF') game?.catchOrnament();
 });
 window.addEventListener('pagehide', releaseMic);
 let last = performance.now();
@@ -209,8 +230,8 @@ function frame(now: number) {
   if (wasRunning && !game.running) {
     finished = true;
     releaseMic();
-    setAction('replay', 'Watch again');
-    action.disabled = false;
+    action.disabled = true;
+    showResult(game.intact);
   }
   if (game.event) {
     announce(game.event, 2);
@@ -230,6 +251,12 @@ function frame(now: number) {
   const intact = String(game.intact).padStart(2, '0');
   if (count.firstChild && count.firstChild.nodeValue !== intact) count.firstChild.nodeValue = intact;
   cameraHud();
+  const target = game.catchMarker();
+  catchButton.hidden = !target;
+  if (target) {
+    catchButton.style.left = Math.max(9, Math.min(91, target.x)) + '%';
+    catchButton.style.top = Math.max(18, Math.min(96, target.y)) + '%';
+  }
   shoo.hidden = !game.warning;
   if (game.warning) {
     const p = game.marker();
@@ -250,10 +277,7 @@ function frame(now: number) {
               ? 'Ready to pounce'
               : 'On watch',
   );
-  if (game.running) action.disabled = game.eating || game.treats === 0;
-  setText(
-    caption,
-    finished ? 'Watch over. ' + game.intact + ' of 12 ornaments saved.' : noticeLeft > 0 ? notice : '',
-  );
+  if (game.running) action.disabled = game.left <= 0 || game.eating || game.treats === 0;
+  setText(caption, noticeLeft > 0 && !finished ? notice : '');
 }
 requestAnimationFrame(frame);

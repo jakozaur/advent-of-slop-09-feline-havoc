@@ -59,17 +59,18 @@ function fireplace(p: T.Group) {
   for (let i = 0; i < 9; i++) {
     const x = (i - 4) * 0.173,
       h = 0.4 + (1 - Math.abs(i - 4) / 5) * 0.59 + 0.14 * Math.cos(i * 13);
+    const tongue = group(flames, x, 0, 0);
     const f = mesh(
-      flames,
+      tongue,
       new T.ConeGeometry(0.19, h, 6),
       i % 2 ? '#ff8b38' : '#ffc35b',
-      x,
+      0,
       h * 0.5,
       0,
       true,
     );
     f.rotation.z = Math.sin(i) * 0.21;
-    mesh(flames, new T.ConeGeometry(0.125, h * 0.59, 6), '#ffdf83', x, h * 0.27, 0.1, true);
+    mesh(tongue, new T.ConeGeometry(0.125, h * 0.59, 6), '#ffdf83', 0, h * 0.27, 0.1, true);
   }
   for (const x of [-1.17, -0.41, 0.4]) {
     const sock = group(g, x, 2.42, 0.97);
@@ -226,7 +227,8 @@ export function room(scene: T.Scene) {
   box(f, '#a58461', -8.24, 0.14, 4, 0.15, 0.24, 16.5);
   windowScene(f);
   picture(f);
-  fireplace(f);
+  const flames = fireplace(f);
+  scene.attach(flames);
   armchair(f);
   rug(f);
   tree(f);
@@ -251,5 +253,27 @@ export function room(scene: T.Scene) {
   const fire = new T.PointLight(0xff9a42, 11, 7, 2);
   fire.position.set(-4, 1.04, -0.96);
   scene.add(fire);
-  return fire;
+  const embers = Array.from({ length: 10 }, (_, i) =>
+    oval(flames, i % 2 ? '#ffbd59' : '#ff963d', 0, 0, 0, 0.023, 0.042, 0.023, true),
+  );
+  const tongues = flames.children.filter((child) => child instanceof T.Group);
+  return (time: number) => {
+    tongues.forEach((tongue, i) => {
+      const pulse = Math.sin(time * 5.2 + i * 1.6);
+      tongue.scale.y = 0.91 + 0.24 * pulse + 0.13 * Math.sin(time * 8.3 + i);
+      tongue.scale.x = 1.05 - 0.13 * pulse;
+      tongue.rotation.z = 0.19 * Math.sin(time * 3.9 + i * 0.7);
+    });
+    embers.forEach((ember, i) => {
+      const rise = (time * (0.54 + (i % 3) * 0.11) + i * 0.37) % 1;
+      ember.position.set(
+        Math.sin(i * 3.3) * 0.61 + Math.sin(time * 2 + i) * rise * 0.14,
+        0.33 + rise * 1.03,
+        0.07,
+      );
+      const size = 0.034 * Math.sin(rise * Math.PI);
+      ember.scale.set(size, size * 1.6, size);
+    });
+    fire.intensity = 10 + Math.sin(time * 8) * 1.2 + Math.cos(time * 13) * 0.7;
+  };
 }
