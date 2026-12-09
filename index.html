@@ -3,11 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <meta name="theme-color" content="#f6f1e5" />
+    <title>Feline Havoc | Christmas Tree Defense</title>
+    <meta
+      name="description"
+      content="One cat, one Christmas tree, twelve irreplaceable ornaments. Stand guard in a playable 3D holiday diorama."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Feline Havoc | Christmas Tree Defense" />
+    <meta
+      property="og:description"
+      content="Keep a mischievous tabby away from twelve irreplaceable ornaments in a playable 3D holiday diorama."
+    />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -15,8 +22,76 @@
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
-    <advent-badge day="1" name="Living fishtank"></advent-badge>
-    <main id="app"></main>
+    <advent-badge day="9" name="Feline havoc"></advent-badge>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow"><span class="star">✷</span> A CHRISTMAS TREE DEFENSE GAME</p>
+          <h1>Feline <i>Havoc</i></h1>
+          <p class="intro">One curious cat. Twelve irreplaceable ornaments. Keep watch for one minute.</p>
+        </div>
+        <div class="scoreboard" aria-label="Game statistics">
+          <div>
+            <span class="label"><i data-icon="ornament"></i> Ornaments</span
+            ><strong id="ornaments">12<small> / 12</small></strong>
+          </div>
+          <div>
+            <span class="label"><i data-icon="fish"></i> Treats</span><strong id="treats">04</strong>
+          </div>
+          <div>
+            <span class="label"><i data-icon="clock"></i> Time left</span><strong id="timer">01:00</strong>
+          </div>
+        </div>
+      </header>
+      <section id="monitor" aria-label="Live 3D living room">
+        <div id="view"></div>
+        <div class="camtag">
+          <span></span><b id="cam-id">CAM 01</b><em></em><span id="cam-name">Living room</span>
+        </div>
+        <div class="state" id="state">Standby</div>
+        <button id="shoo" hidden>Shoo!</button>
+        <div class="caption" id="caption" aria-live="polite"></div>
+      </section>
+      <nav class="controls" aria-label="Game controls">
+        <button class="primary" id="action"><i data-icon="play"></i><span>Start watch</span></button>
+        <div class="tools">
+          <button id="mic" aria-pressed="false" title="Use your voice to slow the cat">
+            <i data-icon="mic"></i><span>Enable mic</span>
+          </button>
+          <button id="camera" title="Change camera (C)">
+            <i data-icon="camera"></i><span>Camera</span>
+          </button>
+          <button id="help"><i data-icon="help"></i><span>How to play</span></button>
+        </div>
+      </nav>
+      <dialog id="guide">
+        <div class="guide-head">
+          <p class="eyebrow">KEEPING WATCH</p>
+          <button id="close" aria-label="Close instructions">×</button>
+        </div>
+        <h2>How to play</h2>
+        <p>
+          Keep as many of the twelve ornaments on the tree as you can for 60 seconds. Each broken ornament
+          is gone for the rest of the watch.
+        </p>
+        <ul>
+          <li>
+            <b>Shoo the cat.</b> Tap the “Shoo!” marker when the tabby crouches for a swat, or press S.
+          </li>
+          <li>
+            <b>Toss a treat.</b> Press the treat button or Space. A snack buys you five seconds. You have
+            four.
+          </li>
+          <li>
+            <b>Use your voice.</b> Enable the mic and speak to slow the cat while the clock keeps ticking.
+            Audio stays on your device.
+          </li>
+          <li>
+            <b>Change the shot.</b> Press Camera or C to pick a view. Cycle back to Auto for cinematic cuts.
+          </li>
+        </ul>
+        <p class="muted">Opening these instructions pauses your watch.</p>
+      </dialog>
+    </main>
   </body>
 </html>

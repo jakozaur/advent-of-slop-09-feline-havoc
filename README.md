@@ -1,32 +1,22 @@
-# My Advent of AI Slop entry
+# Feline Havoc
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+A one-minute Christmas tree defense game for Day 9 of Advent of AI Slop. Watch a tabby stalk twelve ornaments in a 3D living room. A swatted ornament is gone for the round.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+[Play on GitHub Pages](https://jakozaur.github.io/advent-of-slop-09-feline-havoc/)
 
-## Publishing
+- Tap **Shoo!** or press **S** during the crouch to interrupt a pounce.
+- Toss one of four treats with the button or **Space** for five seconds of peace.
+- Enable the microphone and speak to slow the cat. Volume is measured locally using the Web Audio API.
+- Use **Camera** or **C** to choose a shot. Cycle back to automatic cuts to let the game direct the camera.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Development
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+Run `pnpm install` and `pnpm dev` for local development. Run `pnpm build` to typecheck and create the static site in `dist/`. The GitHub Actions workflow publishes pushes to `main`.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## Sources
 
-## More
+The [Advent of AI Slop template](https://github.com/QuesmaOrg/advent-of-slop-template) provides the badge, build setup, and Pages workflow. [Three.js](https://threejs.org/) renders the scene. The meshes, decorations, animation, and controls are generated in code. The share image is captured from the game.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+## How it was made
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
-
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+Built with the Codex agent running GPT-6.2 Astra in T3 Code, from Jacek's one-cat ornament-defense brief. At the pre-publication checkpoint, Codex reported 1,354,931 cumulative tokens (1,334,021 input, including 1,295,744 cached, and 20,910 output).
