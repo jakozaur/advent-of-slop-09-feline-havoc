@@ -62,9 +62,8 @@ export class Simulation {
   private progress = 0;
   private age = 0;
   private shotTimer = 0;
-  private selected = -1;
   shot = 0;
-  auto = true;
+  private autoCuts = true;
   running = false;
   left = 60;
   treats = 4;
@@ -132,11 +131,12 @@ export class Simulation {
     this.camera.fov = [33.8, 37, 37][this.shot]! + narrow * 6;
     this.camera.updateProjectionMatrix();
   }
+  setAutoCuts(enabled: boolean) {
+    this.autoCuts = enabled;
+    this.shotTimer = 0;
+  }
   cycleCamera() {
-    const order = [-1, 1, 2, 0];
-    this.selected = order[(order.indexOf(this.selected) + 1) % order.length]!;
-    this.auto = this.selected === -1;
-    this.shot = this.auto ? 0 : this.selected;
+    this.shot = (this.shot + 1) % shots.length;
     this.shotTimer = 0;
     this.frameCamera();
   }
@@ -290,10 +290,8 @@ export class Simulation {
         }
       }
       this.shotTimer += dt;
-      if (this.auto && this.shotTimer > 8 && this.phase !== 'jump' && this.phase !== 'crouch') {
-        this.shotTimer = 0;
-        this.shot = (this.shot + 1) % 3;
-        this.frameCamera();
+      if (this.autoCuts && this.shotTimer > 8 && this.phase !== 'jump' && this.phase !== 'crouch') {
+        this.cycleCamera();
       }
       if (this.left <= 0 || !this.intact) {
         this.running = false;

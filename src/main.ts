@@ -27,6 +27,7 @@ function el<E extends HTMLElement>(id: string) {
 const view = el('view'),
   action = el<HTMLButtonElement>('action'),
   mic = el<HTMLButtonElement>('mic'),
+  autoCuts = el<HTMLInputElement>('auto-cuts'),
   shoo = el<HTMLButtonElement>('shoo'),
   guide = el<HTMLDialogElement>('guide');
 const caption = el('caption'),
@@ -40,11 +41,12 @@ function setText(node: Element, text: string) {
 let game: Simulation | undefined;
 try {
   game = new Simulation(view);
+  game.setAutoCuts(autoCuts.checked);
 } catch (error) {
   console.error(error);
   view.innerHTML =
     '<p class="fallback">The 3D room needs WebGL 2. Enable hardware acceleration or try a WebGL-capable browser.</p>';
-  action.disabled = mic.disabled = el<HTMLButtonElement>('camera').disabled = true;
+  action.disabled = mic.disabled = autoCuts.disabled = el<HTMLButtonElement>('camera').disabled = true;
   setText(state, '3D unavailable');
 }
 let finished = false,
@@ -137,15 +139,12 @@ function cameraHud() {
   if (!game) return;
   setText(el('cam-id'), 'CAM 0' + (game.shot + 1));
   setText(el('cam-name'), shots[game.shot]!);
-  const c = el('camera');
-  c.setAttribute('aria-label', 'Change camera. ' + (game.auto ? 'Automatic shots' : shots[game.shot]));
-  setText(c.querySelector('span')!, game.auto ? 'Camera' : 'Cam 0' + (game.shot + 1));
 }
 function changeShot() {
   if (game) {
     game.cycleCamera();
     cameraHud();
-    announce(game.auto ? 'Automatic camera cuts' : shots[game.shot] + ' camera', 1.5);
+    announce(shots[game.shot] + ' camera', 1.5);
   }
 }
 function startOrTreat() {
@@ -162,6 +161,7 @@ function startOrTreat() {
 action.addEventListener('click', startOrTreat);
 mic.addEventListener('click', toggleMic);
 el('camera').addEventListener('click', changeShot);
+autoCuts.addEventListener('change', () => game?.setAutoCuts(autoCuts.checked));
 shoo.addEventListener('click', () => game?.shoo());
 el('help').addEventListener('click', () => guide.showModal());
 el('close').addEventListener('click', () => guide.close());
@@ -185,6 +185,7 @@ document.addEventListener('keydown', (e) => {
   if (
     e.code === 'Space' &&
     game?.running &&
+    !(e.target instanceof HTMLInputElement) &&
     !(e.target instanceof HTMLButtonElement && e.target !== action)
   ) {
     e.preventDefault();

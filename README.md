@@ -7,7 +7,7 @@ A one-minute Christmas tree defense game for Day 9 of Advent of AI Slop. Watch a
 - Tap **Shoo!** or press **S** during the crouch to interrupt a pounce.
 - Toss one of four treats with the button or **Space** for five seconds of peace.
 - Enable the microphone and speak to slow the cat. Volume is measured locally using the Web Audio API.
-- Use **Camera** or **C** to choose a shot. Cycle back to automatic cuts to let the game direct the camera.
+- Automatic camera cuts start enabled. Uncheck **Auto cuts** to hold the current view, or check it to resume. **Camera** or **C** switches to the next shot in either mode.
 
 ## Development
 
